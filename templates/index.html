@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Deteksi Lukisan AI</title>
+
+    <link
+        rel="stylesheet"
+        href="{{ url_for('static', filename='style.css') }}"
+    >
+</head>
+
+<body>
+    <header class="hero">
+        <button
+            id="theme-toggle"
+            class="theme-toggle"
+            type="button"
+            aria-label="Ganti tema tampilan"
+        >
+            <span id="theme-icon">☾</span>
+            <span id="theme-text">Dark</span>
+        </button>
+        <div class="hero-content">
+            <div class="badge">
+                AI Painting Detector
+            </div>
+
+            <h1>
+                Deteksi <span>Lukisan AI</span>
+            </h1>
+
+            <p>
+                Unggah gambar lukisan untuk mengetahui
+                apakah gambar tersebut dibuat menggunakan
+                AI atau merupakan karya Non-AI.
+            </p>
+        </div>
+    </header>
+
+    <main class="container">
+        <section class="main-card">
+            <form
+                id="upload-form"
+                method="POST"
+                enctype="multipart/form-data"
+            >
+                <label
+                    for="image"
+                    id="upload-area"
+                    class="upload-area"
+                >
+                    <div
+                        id="upload-content"
+                        class="upload-content"
+                    >
+                        <div class="upload-icon">
+                            ↑
+                        </div>
+
+                        <h2>Unggah Gambar Lukisan</h2>
+
+                        <p>
+                            Klik atau tarik gambar ke area ini
+                        </p>
+
+                        <span>
+                            JPG, JPEG, PNG, WEBP, atau BMP
+                            — maksimal 10 MB
+                        </span>
+                    </div>
+
+                    <img
+                        id="image-preview"
+                        class="image-preview"
+                        alt="Pratinjau gambar"
+                    >
+
+                    <input
+                        type="file"
+                        id="image"
+                        name="image"
+                        accept=".jpg,.jpeg,.png,.webp,.bmp"
+                        required
+                    >
+                </label>
+
+                <div class="file-information">
+                    <span id="file-name">
+                        Belum ada gambar yang dipilih
+                    </span>
+                </div>
+
+                <button
+                    id="submit-button"
+                    class="submit-button"
+                    type="submit"
+                    disabled
+                >
+                    <span id="button-text">
+                        Analisis Gambar
+                    </span>
+                </button>
+            </form>
+
+            {% if error %}
+                <div class="message error-message">
+                    <div class="message-icon">
+                        !
+                    </div>
+
+                    <div>
+                        <h3>
+                            Gambar tidak dapat diproses
+                        </h3>
+
+                        <p>{{ error }}</p>
+                    </div>
+                </div>
+            {% endif %}
+
+            {% if result %}
+                <div class="result-card">
+                    <p class="result-title">
+                        Hasil Klasifikasi
+                    </p>
+
+                    <div
+                        class="
+                            result-icon
+                            {% if result.label == 'AI' %}
+                                ai-background
+                            {% else %}
+                                non-ai-background
+                            {% endif %}
+                        "
+                    >
+                        {% if result.label == "AI" %}
+                            AI
+                        {% else %}
+                            ✓
+                        {% endif %}
+                    </div>
+
+                    <h2
+                        class="
+                            result-label
+                            {% if result.label == 'AI' %}
+                                ai-result
+                            {% else %}
+                                non-ai-result
+                            {% endif %}
+                        "
+                    >
+                        {{ result.label }}
+                    </h2>
+
+                    <p class="result-description">
+                        Gambar teridentifikasi sebagai
+                        lukisan {{ result.label }}.
+                    </p>
+
+                    <div class="confidence-container">
+                        <div class="confidence-header">
+                            <span>
+                                Tingkat Keyakinan Model
+                            </span>
+
+                            <strong>
+                                {{ result.confidence }}%
+                            </strong>
+                        </div>
+
+                        <div class="progress-track">
+                            <div
+                                class="
+                                    progress-bar
+                                    {% if result.label == 'Non-AI' %}
+                                        non-ai-progress
+                                    {% endif %}
+                                "
+                                data-confidence="{{ result.confidence }}"
+                            ></div>
+                        </div>
+                    </div>
+
+                    <p class="result-note">
+                        Persentase tersebut menunjukkan tingkat
+                        keyakinan model terhadap gambar yang
+                        diunggah, bukan akurasi keseluruhan model.
+                    </p>
+                </div>
+            {% endif %}
+        </section>
+
+        <footer>
+            <p>
+                Model Klasifikasi Lukisan Digital
+                Menggunakan Convolutional Neural Network
+            </p>
+        </footer>
+    </main>
+
+    <script>
+        const imageInput =
+            document.getElementById("image");
+
+        const uploadArea =
+            document.getElementById("upload-area");
+
+        const uploadContent =
+            document.getElementById("upload-content");
+
+        const imagePreview =
+            document.getElementById("image-preview");
+
+        const fileName =
+            document.getElementById("file-name");
+
+        const submitButton =
+            document.getElementById("submit-button");
+
+        const buttonText =
+            document.getElementById("button-text");
+
+        const uploadForm =
+            document.getElementById("upload-form");
+
+        const progressBar =
+            document.querySelector(".progress-bar");
+        
+        const themeToggle =
+            document.getElementById("theme-toggle");
+
+        const themeIcon =
+            document.getElementById("theme-icon");
+
+        const themeText =
+            document.getElementById("theme-text");
+
+        function applyTheme(theme) {
+            const isDark = theme === "dark";
+
+            document.body.classList.toggle(
+                "dark-theme",
+                isDark
+            );
+
+            themeIcon.textContent =
+                isDark ? "☀" : "☾";
+
+            themeText.textContent =
+                isDark ? "Light" : "Dark";
+
+            localStorage.setItem(
+                "selected-theme",
+                theme
+            );
+        }
+
+
+        const savedTheme =
+            localStorage.getItem("selected-theme");
+
+        if (savedTheme) {
+            applyTheme(savedTheme);
+        }
+
+
+themeToggle.addEventListener(
+    "click",
+    function () {
+        const isDark =
+            document.body.classList.contains(
+                "dark-theme"
+            );
+
+        applyTheme(
+            isDark ? "light" : "dark"
+        );
+    }
+)
+
+        if (progressBar) {
+            const confidence =
+                progressBar.dataset.confidence;
+
+            progressBar.style.width =
+                confidence + "%";
+        }
+
+
+        function displayImage(file) {
+            if (!file) {
+                return;
+            }
+
+            fileName.textContent = file.name;
+            submitButton.disabled = false;
+
+            const imageURL =
+                URL.createObjectURL(file);
+
+            imagePreview.src = imageURL;
+            imagePreview.style.display = "block";
+            uploadContent.style.display = "none";
+        }
+
+
+        imageInput.addEventListener(
+            "change",
+            function () {
+                displayImage(this.files[0]);
+            }
+        );
+
+
+        uploadArea.addEventListener(
+            "dragover",
+            function (event) {
+                event.preventDefault();
+
+                uploadArea.classList.add(
+                    "drag-active"
+                );
+            }
+        );
+
+
+        uploadArea.addEventListener(
+            "dragleave",
+            function () {
+                uploadArea.classList.remove(
+                    "drag-active"
+                );
+            }
+        );
+
+
+        uploadArea.addEventListener(
+            "drop",
+            function (event) {
+                event.preventDefault();
+
+                uploadArea.classList.remove(
+                    "drag-active"
+                );
+
+                const file =
+                    event.dataTransfer.files[0];
+
+                if (file) {
+                    const dataTransfer =
+                        new DataTransfer();
+
+                    dataTransfer.items.add(file);
+
+                    imageInput.files =
+                        dataTransfer.files;
+
+                    displayImage(file);
+                }
+            }
+        );
+
+
+        uploadForm.addEventListener(
+            "submit",
+            function () {
+                submitButton.disabled = true;
+
+                buttonText.textContent =
+                    "Sedang Menganalisis...";
+            }
+        );
+    </script>
+</body>
+</html>
